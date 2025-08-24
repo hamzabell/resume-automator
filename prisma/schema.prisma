@@ -1,0 +1,92 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// User model for storing user account information
+model User {
+  id              String     @id @default(cuid())
+  email           String     @unique
+  password        String
+  firstName       String
+  lastName        String
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  skills          String     // Store as JSON string
+  experience      String
+  cvs             CV[]
+  applications    Application[]
+  emailResponses  EmailResponse[]
+}
+
+// CV model for storing multiple CV/resume variants
+model CV {
+  id           String      @id @default(cuid())
+  userId       String
+  user         User        @relation(fields: [userId], references: [id])
+  name         String
+  content      String
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  applications Application[]
+}
+
+// Application model for tracking job applications
+model Application {
+  id              String        @id @default(cuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id])
+  cvId            String
+  cv              CV            @relation(fields: [cvId], references: [id])
+  jobTitle        String
+  company         String
+  jobDescription  String
+  applicationDate DateTime      @default(now())
+  status          ApplicationStatus
+  coverLetter     String?
+  emailResponse   EmailResponse?
+}
+
+// Email response model for tracking recruiter responses
+model EmailResponse {
+  id            String           @id @default(cuid())
+  userId        String
+  user          User             @relation(fields: [userId], references: [id])
+  applicationId String?          @unique
+  application   Application?     @relation(fields: [applicationId], references: [id])
+  fromEmail     String
+  subject       String
+  body          String
+  receivedDate  DateTime         @default(now())
+  responseType  EmailResponseType
+  isRelevant    Boolean          @default(true)
+}
+
+// Enum for application status
+enum ApplicationStatus {
+  DRAFT
+  SUBMITTED
+  INTERVIEW
+  REJECTED
+  ACCEPTED
+}
+
+// Enum for email response types
+enum EmailResponseType {
+  POSITIVE
+  NEGATIVE
+  NO_RESPONSE
+  INTERVIEW_INVITE
+  NOT_RELEVANT
+}
